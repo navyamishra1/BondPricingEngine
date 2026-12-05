@@ -18,7 +18,12 @@ from elasticity_engine import (
 )
 from ui.api.errors import ApiAdapterError, map_backend_exception
 from ui.api.schemas import ElasticityRequest, _validate_api_decimal_str
-from ui.api.serializer import CanonicalJSONResponse, format_decimal_fixed, get_engine_git_sha
+from ui.api.serializer import (
+    CanonicalJSONResponse,
+    format_compact_decimal,
+    format_decimal_fixed,
+    get_engine_git_sha,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["elasticity"])
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MiB
@@ -118,6 +123,9 @@ async def analyze_elasticity(request: Request) -> dict[str, Any]:
                     "price_2": format_decimal_fixed(arc.point_2.price),
                     "quantity_2": format_decimal_fixed(arc.point_2.quantity),
                     "arc_elasticity": format_decimal_fixed(arc.arc_elasticity),
+                    "display_arc_elasticity": format_compact_decimal(
+                        arc.arc_elasticity, max_dp=4, min_dp=2
+                    ),
                 }
             )
         except Exception as exc:
@@ -139,6 +147,13 @@ async def analyze_elasticity(request: Request) -> dict[str, Any]:
                 "t_critical_95": format_decimal_fixed(ols.t_critical_95),
                 "ci_lower": format_decimal_fixed(ols.ci_lower),
                 "ci_upper": format_decimal_fixed(ols.ci_upper),
+                "display": {
+                    "elasticity": format_compact_decimal(ols.elasticity, max_dp=4, min_dp=2),
+                    "standard_error": format_compact_decimal(ols.standard_error, max_dp=4, min_dp=2),
+                    "r_squared": format_compact_decimal(ols.r_squared, max_dp=4, min_dp=2),
+                    "ci_lower": format_compact_decimal(ols.ci_lower, max_dp=4, min_dp=2),
+                    "ci_upper": format_compact_decimal(ols.ci_upper, max_dp=4, min_dp=2),
+                },
                 "classification": ols.classification.value,
             }
         except Exception as exc:

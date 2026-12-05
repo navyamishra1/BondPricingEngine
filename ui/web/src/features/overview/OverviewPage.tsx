@@ -136,7 +136,12 @@ export function OverviewPage() {
         <MetricCard
           index={1}
           title="Latest pricing result"
-          value={latest ? latest.clean_price_per_100 : "No calculation yet"}
+          value={
+            activeBond?.response?.price_per_100.clean.rounded ??
+            (latest ? latest.clean_price_per_100 : "No calculation yet")
+          }
+          exact={latest ? latest.clean_price_per_100 : undefined}
+          copyValue={latest?.clean_price_per_100}
           subtitle={
             latest ? `${latest.isin} · ${latest.duration_ms} ms` : "Run a calculation in Workbench"
           }
@@ -252,13 +257,25 @@ export function OverviewPage() {
       <section aria-label="Latest risk strip">
         <div className="section-label mb-3">Latest calculation risk strip</div>
         {activeBond?.risk ? (
-          <div className="grid gap-4 sm:grid-cols-3">
-            <MetricCard title="Modified Duration" value={activeBond.risk.modified_duration} />
-            <MetricCard title="Convexity" value={activeBond.risk.convexity} />
+          <div className="grid gap-4 sm:grid-cols-3 min-w-0">
+            <MetricCard
+              title="Modified Duration"
+              value={activeBond.risk.display?.modified_duration ?? activeBond.risk.modified_duration}
+              exact={activeBond.risk.modified_duration}
+              copyValue={activeBond.risk.modified_duration}
+            />
+            <MetricCard
+              title="Convexity"
+              value={activeBond.risk.display?.convexity ?? activeBond.risk.convexity}
+              exact={activeBond.risk.convexity}
+              copyValue={activeBond.risk.convexity}
+            />
             <MetricCard
               title="DV01 (per 100)"
-              value={activeBond.risk.dv01_per_100}
-              subtitle={`Cash: ${activeBond.risk.dv01_cash.amount} ${activeBond.risk.dv01_cash.currency}`}
+              value={activeBond.risk.display?.dv01_per_100 ?? activeBond.risk.dv01_per_100}
+              exact={activeBond.risk.dv01_per_100}
+              copyValue={activeBond.risk.dv01_per_100}
+              subtitle={`Cash: ${activeBond.risk.display?.dv01_cash_amount ?? activeBond.risk.dv01_cash.amount} ${activeBond.risk.dv01_cash.currency}`}
             />
           </div>
         ) : (
@@ -476,8 +493,12 @@ export function OverviewPage() {
                     <td className="font-mono-num py-2.5 pr-4 text-ink-muted">
                       {entry.timestamp.slice(0, 19).replace("T", " ")}
                     </td>
-                    <td className="font-mono-num py-2.5 pr-4">{entry.clean_price_per_100}</td>
-                    <td className="font-mono-num py-2.5 pr-4">{entry.yield_percent}%</td>
+                    <td className="font-mono-num py-2.5 pr-4" title={entry.clean_price_per_100}>
+                      {entry.response?.price_per_100.clean.rounded ?? entry.clean_price_per_100}
+                    </td>
+                    <td className="font-mono-num py-2.5 pr-4" title={`${entry.yield_percent}%`}>
+                      {entry.response?.yield.display_percent ?? entry.yield_percent}%
+                    </td>
                     <td className="py-2.5">
                       <span
                         className={`rounded-chip px-2 py-0.5 text-[11px] font-medium ${

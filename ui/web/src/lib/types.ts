@@ -131,6 +131,7 @@ export interface PriceResponse {
   yield: {
     fraction: string;
     percent: string;
+    display_percent?: string;
     compounding: string;
     unit: string;
   };
@@ -155,15 +156,27 @@ export interface RiskResponse {
   convexity: string;
   dv01_per_100: string;
   dv01_cash: { amount: string; currency: string };
+  display?: {
+    ytm_percent: string;
+    macaulay_duration: string;
+    modified_duration: string;
+    convexity: string;
+    dv01_per_100: string;
+    dv01_cash_amount: string;
+  };
   risk_contribution_supported: boolean;
 }
 
 export interface ScenarioPoint {
   yield_fraction: string;
   yield_percent: string;
+  display_yield_percent?: string;
   clean_price_per_100: string;
+  display_clean_price_per_100?: string;
   dirty_price_per_100: string;
+  display_dirty_price_per_100?: string;
   delta_clean_per_100: string;
+  display_delta_clean_per_100?: string;
   delta_dirty_per_100: string;
 }
 
@@ -217,6 +230,7 @@ export interface ElasticityResponse {
     price_2: string;
     quantity_2: string;
     arc_elasticity: string;
+    display_arc_elasticity?: string;
   }>;
   ols: {
     elasticity: string;
@@ -228,6 +242,13 @@ export interface ElasticityResponse {
     t_critical_95: string;
     ci_lower: string;
     ci_upper: string;
+    display?: {
+      elasticity: string;
+      standard_error: string;
+      r_squared: string;
+      ci_lower: string;
+      ci_upper: string;
+    };
     classification: "ELASTIC" | "INELASTIC" | "INCONCLUSIVE";
   } | null;
   warnings: string[];

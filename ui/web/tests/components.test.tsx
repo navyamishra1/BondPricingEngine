@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { AppProvider, useAppContext } from "../src/app/AppContext";
+import { PricePer100Display } from "../src/components/Primitives";
 import { AssistantDrawer } from "../src/features/assistant/AssistantDrawer";
 import { CashFlowsPage } from "../src/features/cashflows/CashFlowsPage";
 import { PricingWorkbenchPage } from "../src/features/pricing/PricingWorkbenchPage";
@@ -145,5 +146,24 @@ describe("API-driven dropdowns and empty states", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /What convexity measures/i }));
     expect(await screen.findByText("What Convexity Measures")).toBeInTheDocument();
+  });
+
+  it("displays compact primary values while copying full-precision exact values", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    render(
+      <PricePer100Display
+        label="Clean Price (per 100)"
+        value="98.123457"
+        exact="98.123456789012345678901234567890123456789012345678"
+      />,
+    );
+    expect(screen.getByText("98.123457")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Exact: 98\.123456789012345678901234567890123456789012345678/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy Clean Price (per 100)" }));
+    expect(writeText).toHaveBeenCalledWith("98.123456789012345678901234567890123456789012345678");
   });
 });

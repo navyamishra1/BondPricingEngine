@@ -40,9 +40,14 @@
 .font-mono-num {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
 }
 
 .glass-panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-solid);
   background: var(--bg-glass);
   backdrop-filter: blur(18px);

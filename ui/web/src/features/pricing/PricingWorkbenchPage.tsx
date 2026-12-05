@@ -281,7 +281,7 @@ export function PricingWorkbenchPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Column: 5/12 Inputs */}
-        <form onSubmit={handleCalculate} className="space-y-4 lg:col-span-5">
+        <form onSubmit={handleCalculate} className="space-y-4 lg:col-span-5 min-w-0">
           <CollapsibleSection title="1. Instrument" complete={instrumentComplete}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -877,7 +877,7 @@ export function PricingWorkbenchPage() {
         </form>
 
         {/* Right Column: 7/12 Results */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className="space-y-4 lg:col-span-7 min-w-0">
           {backendError && (
             <div
               role="alert"
@@ -926,7 +926,7 @@ export function PricingWorkbenchPage() {
                   exact={result.price_per_100.clean.exact}
                 />
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-3 min-w-0">
                   <PricePer100Display
                     label="Dirty Price"
                     value={result.price_per_100.dirty.rounded}
@@ -937,16 +937,24 @@ export function PricingWorkbenchPage() {
                     value={result.price_per_100.accrued.rounded}
                     exact={result.price_per_100.accrued.exact}
                   />
-                  <div className="glass-panel p-4">
-                    <div className="section-label">Yield ({result.yield.compounding})</div>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="font-mono-num text-[20px] font-semibold text-ink-primary">
-                        {result.yield.percent}%
+                  <div className="glass-panel min-w-0 max-w-full overflow-hidden p-4">
+                    <div className="section-label break-words">Yield ({result.yield.compounding})</div>
+                    <div className="mt-2 flex items-start justify-between gap-2 min-w-0">
+                      <span className="font-mono-num min-w-0 flex-1 text-[17px] sm:text-[20px] font-semibold leading-snug text-ink-primary [overflow-wrap:anywhere]">
+                        {result.yield.display_percent ?? result.yield.percent}%
+                      </span>
+                      <CopyButton value={result.yield.percent} label="Copy yield percent" />
+                    </div>
+                    {result.yield.display_percent && result.yield.display_percent !== result.yield.percent && (
+                      <div className="mt-1.5 font-mono-num min-w-0 max-w-full text-[11.5px] sm:text-[12px] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+                        Exact: {result.yield.percent}%
+                      </div>
+                    )}
+                    <div className="mt-1.5 flex items-start justify-between gap-2 min-w-0 font-mono-num text-[11.5px] sm:text-[12px] leading-relaxed text-ink-muted">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                        Fraction: {result.yield.fraction}
                       </span>
                       <CopyButton value={result.yield.fraction} label="Copy yield fraction" />
-                    </div>
-                    <div className="mt-1 font-mono-num text-[12px] text-ink-muted break-all">
-                      Fraction: {result.yield.fraction}
                     </div>
                   </div>
                 </div>

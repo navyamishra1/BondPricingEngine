@@ -263,8 +263,8 @@ export function ElasticityLabPage({ embedded = false }: { embedded?: boolean } =
               </div>
             )}
 
-            <div className="grid gap-6 lg:grid-cols-12">
-              <GlassPanel className="space-y-4 lg:col-span-7">
+            <div className="grid gap-6 lg:grid-cols-12 min-w-0">
+              <GlassPanel className="space-y-4 lg:col-span-7 min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="section-label">Observed Demand Scatter</div>
@@ -353,7 +353,7 @@ export function ElasticityLabPage({ embedded = false }: { embedded?: boolean } =
                 )}
               </GlassPanel>
 
-              <GlassPanel className="space-y-4 lg:col-span-5">
+              <GlassPanel className="space-y-4 lg:col-span-5 min-w-0">
                 {result.sample_size === 2 || !ols ? (
                   <Tabs.Root key="arc-only" defaultValue="arc">
                     <Tabs.List className="inline-flex rounded-control border border-white/10 bg-bg-primary/70 p-1">
@@ -372,12 +372,15 @@ export function ElasticityLabPage({ embedded = false }: { embedded?: boolean } =
                         Point estimates, not classified
                       </div>
                       {result.arc_estimates.map((a, i) => (
-                        <div key={i} className="glass-panel p-3 text-[12px]">
-                          <div className="font-mono-num">
+                        <div key={i} className="glass-panel min-w-0 p-3 text-[12px]">
+                          <div className="font-mono-num [overflow-wrap:anywhere]">
                             ({a.price_1}, {a.quantity_1}) ↔ ({a.price_2}, {a.quantity_2})
                           </div>
-                          <div className="font-mono-num mt-1 text-[15px] font-semibold text-accent">
-                            {a.arc_elasticity}
+                          <div className="font-mono-num mt-1 text-[15px] font-semibold text-accent [overflow-wrap:anywhere]">
+                            {a.display_arc_elasticity ?? a.arc_elasticity}
+                          </div>
+                          <div className="font-mono-num mt-0.5 text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                            Exact: {a.arc_elasticity}
                           </div>
                         </div>
                       ))}
@@ -405,27 +408,45 @@ export function ElasticityLabPage({ embedded = false }: { embedded?: boolean } =
                         <div className="text-[13px] font-semibold">{ols.classification}</div>
                         <p className="mt-1 text-[12px] opacity-90">{ruleText}</p>
                       </div>
-                      <dl className="grid gap-3 text-[13px] sm:grid-cols-2">
-                        <div>
+                      <dl className="grid gap-3 text-[13px] sm:grid-cols-2 min-w-0">
+                        <div className="min-w-0">
                           <dt className="text-ink-muted">Elasticity coefficient</dt>
-                          <dd className="font-mono-num text-[16px] font-semibold break-all">{ols.elasticity}</dd>
+                          <dd className="font-mono-num text-[16px] font-semibold [overflow-wrap:anywhere]">
+                            {ols.display?.elasticity ?? ols.elasticity}
+                          </dd>
+                          <dd className="font-mono-num mt-0.5 text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                            Exact: {ols.elasticity}
+                          </dd>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <dt className="text-ink-muted">Standard error</dt>
-                          <dd className="font-mono-num break-all">{ols.standard_error}</dd>
+                          <dd className="font-mono-num [overflow-wrap:anywhere]">
+                            {ols.display?.standard_error ?? ols.standard_error}
+                          </dd>
+                          <dd className="font-mono-num mt-0.5 text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                            Exact: {ols.standard_error}
+                          </dd>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <dt className="text-ink-muted">R-squared</dt>
-                          <dd className="font-mono-num break-all">{ols.r_squared}</dd>
+                          <dd className="font-mono-num [overflow-wrap:anywhere]">
+                            {ols.display?.r_squared ?? ols.r_squared}
+                          </dd>
+                          <dd className="font-mono-num mt-0.5 text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                            Exact: {ols.r_squared}
+                          </dd>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <dt className="text-ink-muted">Sample size</dt>
                           <dd className="font-mono-num">{ols.sample_size}</dd>
                         </div>
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-2 min-w-0">
                           <dt className="text-ink-muted">95% confidence interval</dt>
-                          <dd className="font-mono-num break-all">
-                            [{ols.ci_lower}, {ols.ci_upper}]
+                          <dd className="font-mono-num [overflow-wrap:anywhere]">
+                            [{ols.display?.ci_lower ?? ols.ci_lower}, {ols.display?.ci_upper ?? ols.ci_upper}]
+                          </dd>
+                          <dd className="font-mono-num mt-0.5 text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                            Exact: [{ols.ci_lower}, {ols.ci_upper}]
                           </dd>
                         </div>
                       </dl>
@@ -437,12 +458,15 @@ export function ElasticityLabPage({ embedded = false }: { embedded?: boolean } =
                       </span>
                       <div className="max-h-[240px] space-y-2 overflow-auto">
                         {result.arc_estimates.map((a, i) => (
-                          <div key={i} className="glass-panel p-3 text-[12px]">
-                            <div className="font-mono-num text-ink-muted">
+                          <div key={i} className="glass-panel min-w-0 p-3 text-[12px]">
+                            <div className="font-mono-num text-ink-muted [overflow-wrap:anywhere]">
                               ({a.price_1}, {a.quantity_1}) ↔ ({a.price_2}, {a.quantity_2})
                             </div>
-                            <div className="font-mono-num mt-1 text-[14px] font-semibold text-accent">
-                              {a.arc_elasticity}
+                            <div className="font-mono-num mt-1 text-[14px] font-semibold text-accent [overflow-wrap:anywhere]">
+                              {a.display_arc_elasticity ?? a.arc_elasticity}
+                            </div>
+                            <div className="font-mono-num mt-0.5 text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                              Exact: {a.arc_elasticity}
                             </div>
                           </div>
                         ))}

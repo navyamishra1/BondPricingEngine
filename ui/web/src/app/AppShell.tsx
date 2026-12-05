@@ -270,7 +270,7 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div
-        className={`flex min-h-screen flex-1 flex-col pb-20 transition-[padding] duration-200 md:pb-8 ${
+        className={`flex min-h-screen min-w-0 max-w-full flex-1 flex-col pb-20 transition-[padding] duration-200 md:pb-8 ${
           collapsed ? "md:pl-[108px]" : "md:pl-[296px]"
         } ${assistantOpen ? "lg:pr-[396px]" : ""}`}
       >

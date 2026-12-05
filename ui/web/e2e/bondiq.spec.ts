@@ -67,7 +67,24 @@ test.describe("BondIQ End-to-End & Accessibility Verification", () => {
     await expect(page.getByText(apiBody.price_per_100.clean.exact).first()).toBeVisible();
     await expect(page.getByText(apiBody.price_per_100.dirty.exact).first()).toBeVisible();
     await expect(page.getByText(apiBody.price_per_100.accrued.exact).first()).toBeVisible();
-    await expect(page.getByText(`${apiBody.yield.percent}%`).first()).toBeVisible();
+    await expect(
+      page.getByText(`${apiBody.yield.display_percent ?? apiBody.yield.percent}%`).first(),
+    ).toBeVisible();
+
+    // Solve Clean Price -> Yield to produce a multi-line exact decimal YTM & verify compact display + full Exact string
+    await page.getByRole("radio", { name: "Clean price" }).click();
+    await page.locator("#wb-quote-val").fill("95");
+    const solveResPromise = page.waitForResponse(
+      (res) => res.url().includes("/api/v1/price") && res.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Calculate Price" }).click();
+    const solveRes = await solveResPromise;
+    expect(solveRes.status()).toBe(200);
+    const solveBody = await solveRes.json();
+    expect(solveBody.yield.percent.length).toBeGreaterThan(solveBody.yield.display_percent.length);
+    await expect(page.getByText(`${solveBody.yield.display_percent}%`).first()).toBeVisible();
+    await expect(page.getByText(`Exact: ${solveBody.yield.percent}%`).first()).toBeVisible();
+
     await expectZeroSeriousAxe(page, "Pricing Workbench (computed)");
     await captureShot(page, "workbench.png");
 
@@ -79,7 +96,8 @@ test.describe("BondIQ End-to-End & Accessibility Verification", () => {
     const jsonPath = await jsonDownload.path();
     expect(jsonPath).toBeTruthy();
     const jsonText = fs.readFileSync(jsonPath!, "utf-8");
-    expect(jsonText).toContain(apiBody.price_per_100.clean.exact);
+    expect(jsonText).toContain(solveBody.price_per_100.clean.exact);
+    expect(jsonText).toContain(solveBody.yield.percent);
 
     const [csvDownload] = await Promise.all([
       page.waitForEvent("download"),
@@ -87,7 +105,9 @@ test.describe("BondIQ End-to-End & Accessibility Verification", () => {
     ]);
     const csvPath = await csvDownload.path();
     expect(csvPath).toBeTruthy();
-    expect(fs.readFileSync(csvPath!, "utf-8")).toContain(apiBody.price_per_100.clean.exact);
+    const csvText = fs.readFileSync(csvPath!, "utf-8");
+    expect(csvText).toContain(solveBody.price_per_100.clean.exact);
+    expect(csvText).toContain(solveBody.yield.percent);
 
     // 3. Test invalid field-level error display + "Explain this error" assistant integration
     const couponInput = page.locator("#wb-cpn");
@@ -276,15 +296,34 @@ test.describe("BondIQ End-to-End & Accessibility Verification", () => {
     const stressErrJson = await stressErrPage.json();
     expect(stressErrJson.total_filtered).toBe(2);
 
-    // 10. Responsive horizontal overflow check across 320, 375, 768, 1024, 1440 px
+    // 10. Responsive horizontal overflow + per-card (.glass-panel) containment check across 320..1440 px
     for (const width of [320, 375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       for (const route of ["/", "/workbench", "/risk", "/analytics"]) {
         await page.goto(route);
-        const overflow = await page.evaluate(() => {
-          return document.documentElement.scrollWidth > window.innerWidth + 1;
+        await page.waitForTimeout(250);
+        const cardViolations = await page.evaluate(() => {
+          const issues: string[] = [];
+          if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+            issues.push(
+              `document scrollWidth=${document.documentElement.scrollWidth} > innerWidth=${window.innerWidth}`,
+            );
+          }
+          document.querySelectorAll<HTMLElement>(".glass-panel").forEach((el, idx) => {
+            // Skip scrollable tables inside portfolio/preview containers
+            const hasTable = Boolean(el.querySelector("table"));
+            if (!hasTable && el.scrollWidth > el.clientWidth + 2) {
+              issues.push(
+                `card[${idx}] scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}: ${el.innerText.slice(0, 60)}`,
+              );
+            }
+          });
+          return issues;
         });
-        expect(overflow, `Horizontal overflow on ${route} at width=${width}`).toBe(false);
+        expect(
+          cardViolations,
+          `Overflow violations on ${route} at width=${width}: ${JSON.stringify(cardViolations)}`,
+        ).toEqual([]);
       }
     }
 

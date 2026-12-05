@@ -32,6 +32,7 @@ from ui.api.schemas import (
 )
 from ui.api.serializer import (
     CanonicalJSONResponse,
+    format_compact_decimal,
     format_decimal_fixed,
     fraction_to_percent,
     get_engine_git_sha,
@@ -297,6 +298,12 @@ def price_bond(req: PriceRequest) -> dict[str, Any]:
         "yield": {
             "fraction": format_decimal_fixed(res.ytm),
             "percent": format_decimal_fixed(fraction_to_percent(res.ytm)),
+            "display_percent": format_compact_decimal(
+                fraction_to_percent(res.ytm),
+                max_dp=4,
+                min_dp=2,
+                mode=rmode,
+            ),
             "compounding": req.quote.compounding,
             "unit": req.quote.yield_unit,
         },
@@ -340,13 +347,14 @@ def risk_metrics(req: RiskRequest) -> dict[str, Any]:
         raise map_backend_exception(exc, default_field="term_sheet") from exc
 
     elapsed_ms = Decimal(time.perf_counter_ns() - t0) / Decimal("1000000")
+    ytm_pct = fraction_to_percent(res.ytm)
     return {
         "duration_ms": format_decimal_fixed(elapsed_ms.quantize(Decimal("0.001"))),
         "git_sha": get_engine_git_sha(),
         "isin": res.isin,
         "settlement_date": res.settlement_date.isoformat(),
         "ytm_fraction": format_decimal_fixed(res.ytm),
-        "ytm_percent": format_decimal_fixed(fraction_to_percent(res.ytm)),
+        "ytm_percent": format_decimal_fixed(ytm_pct),
         "macaulay_duration": format_decimal_fixed(res.macaulay_duration),
         "modified_duration": format_decimal_fixed(res.modified_duration),
         "convexity": format_decimal_fixed(res.convexity),
@@ -354,6 +362,14 @@ def risk_metrics(req: RiskRequest) -> dict[str, Any]:
         "dv01_cash": {
             "amount": format_decimal_fixed(res.dv01_cash.amount),
             "currency": res.dv01_cash.currency,
+        },
+        "display": {
+            "ytm_percent": format_compact_decimal(ytm_pct, max_dp=4, min_dp=2),
+            "macaulay_duration": format_compact_decimal(res.macaulay_duration, max_dp=4, min_dp=2),
+            "modified_duration": format_compact_decimal(res.modified_duration, max_dp=4, min_dp=2),
+            "convexity": format_compact_decimal(res.convexity, max_dp=4, min_dp=2),
+            "dv01_per_100": format_compact_decimal(res.dv01_per_100, max_dp=6, min_dp=4),
+            "dv01_cash_amount": format_compact_decimal(res.dv01_cash.amount, max_dp=2, min_dp=2),
         },
         "risk_contribution_supported": False,
     }
@@ -432,13 +448,22 @@ def scenario_price_yield(req: ScenarioRequest) -> dict[str, Any]:
                 )
                 d_clean = r.clean_price_per_100.amount - base_res.clean_price_per_100.amount
                 d_dirty = r.dirty_price_per_100.amount - base_res.dirty_price_per_100.amount
+                y_pct = fraction_to_percent(y_f)
                 points.append(
                     {
                         "yield_fraction": format_decimal_fixed(y_f),
-                        "yield_percent": format_decimal_fixed(fraction_to_percent(y_f)),
+                        "yield_percent": format_decimal_fixed(y_pct),
+                        "display_yield_percent": format_compact_decimal(y_pct, max_dp=4, min_dp=2),
                         "clean_price_per_100": format_decimal_fixed(r.clean_price_per_100.amount),
+                        "display_clean_price_per_100": format_compact_decimal(
+                            r.clean_price_per_100.amount, max_dp=6, min_dp=2
+                        ),
                         "dirty_price_per_100": format_decimal_fixed(r.dirty_price_per_100.amount),
+                        "display_dirty_price_per_100": format_compact_decimal(
+                            r.dirty_price_per_100.amount, max_dp=6, min_dp=2
+                        ),
                         "delta_clean_per_100": format_decimal_fixed(d_clean),
+                        "display_delta_clean_per_100": format_compact_decimal(d_clean, max_dp=6, min_dp=2),
                         "delta_dirty_per_100": format_decimal_fixed(d_dirty),
                     }
                 )

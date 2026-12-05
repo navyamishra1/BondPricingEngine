@@ -200,3 +200,29 @@ def test_batch_validate_deterministic_workers_and_mixed_invalid_rows() -> None:
     exp = client.get(f"/api/v1/batch/{job_id}/export?fmt=json")
     assert exp.status_code == 200
     assert len(json.loads(exp.text)["rows"]) == 9
+
+
+def test_compact_decimal_presentation_preserves_exact_values() -> None:
+    from decimal import Decimal
+    from ui.api.serializer import format_compact_decimal
+
+    assert format_compact_decimal(Decimal("9.1000000000000045"), max_dp=4, min_dp=2) == "9.10"
+    assert format_compact_decimal(Decimal("6.8"), max_dp=4, min_dp=2) == "6.80"
+    assert format_compact_decimal(Decimal("6.8125"), max_dp=4, min_dp=2) == "6.8125"
+
+    p = _sample_price_payload()
+    p["quote"] = {"quote_type": "CLEAN_PRICE", "value": "95", "yield_unit": "PERCENT", "compounding": "PERIODIC"}
+    res_p = client.post("/api/v1/price", json=p)
+    assert res_p.status_code == 200
+    y = res_p.json()["yield"]
+    assert "display_percent" in y
+    assert len(y["percent"]) > len(y["display_percent"])
+
+    res_r = client.post(
+        "/api/v1/risk",
+        json={"term_sheet": p["term_sheet"], "settlement": p["settlement"], "quote": p["quote"]},
+    )
+    assert res_r.status_code == 200
+    rbody = res_r.json()
+    assert "display" in rbody
+    assert len(rbody["display"]["modified_duration"]) < len(rbody["modified_duration"])

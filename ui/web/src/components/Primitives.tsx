@@ -22,6 +22,9 @@ export function GlassPanel({
 export function MetricCard({
   title,
   value,
+  exact,
+  copyValue,
+  copyLabel,
   subtitle,
   index = 0,
   children,
@@ -29,12 +32,16 @@ export function MetricCard({
 }: {
   title: string;
   value: React.ReactNode;
+  exact?: string;
+  copyValue?: string;
+  copyLabel?: string;
   subtitle?: React.ReactNode;
   index?: number;
   children?: React.ReactNode;
   className?: string;
 }) {
   const reduced = useReducedMotion();
+  const copyTarget = copyValue ?? exact ?? (typeof value === "string" ? value : undefined);
   return (
     <motion.div
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
@@ -45,11 +52,27 @@ export function MetricCard({
         delay: reduced ? 0 : (index > 7 ? 7 : index) * 0.07,
         ease: EASE_OUT_EXPO,
       }}
-      className={`glass-panel p-5 transition-colors duration-150 hover:border-[var(--border-strong)] ${className}`}
+      className={`glass-panel min-w-0 max-w-full overflow-hidden p-4 sm:p-5 transition-colors duration-150 hover:border-[var(--border-strong)] ${className}`}
     >
-      <div className="section-label mb-2">{title}</div>
-      <div className="font-mono-num text-[20px] font-semibold text-ink-primary break-all">{value}</div>
-      {subtitle && <div className="mt-1.5 text-[13px] text-ink-muted">{subtitle}</div>}
+      <div className="mb-2 flex items-start justify-between gap-2 min-w-0">
+        <div className="section-label min-w-0 break-words">{title}</div>
+        {copyTarget && exact && (
+          <CopyButton value={copyTarget} label={copyLabel ?? `Copy ${title}`} />
+        )}
+      </div>
+      <div className="font-mono-num min-w-0 max-w-full text-[18px] sm:text-[20px] font-semibold leading-snug text-ink-primary [overflow-wrap:anywhere]">
+        {value}
+      </div>
+      {exact && (
+        <div className="mt-1 font-mono-num min-w-0 max-w-full text-[11px] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+          Exact: {exact}
+        </div>
+      )}
+      {subtitle && (
+        <div className="mt-1.5 min-w-0 max-w-full text-[12.5px] sm:text-[13px] text-ink-muted [overflow-wrap:anywhere]">
+          {subtitle}
+        </div>
+      )}
       {children}
     </motion.div>
   );
@@ -64,7 +87,7 @@ export function RollingText({
 }) {
   const reduced = useReducedMotion();
   return (
-    <span className={`inline-block overflow-hidden align-bottom ${className}`}>
+    <span className={`block min-w-0 max-w-full overflow-hidden align-bottom [overflow-wrap:anywhere] ${className}`}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={value}
@@ -72,7 +95,7 @@ export function RollingText({
           animate={{ opacity: 1, y: 0 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
           transition={{ duration: reduced ? 0.01 : 0.18, ease: EASE_OUT_EXPO }}
-          className="inline-block"
+          className="block min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]"
         >
           {value}
         </motion.span>
@@ -100,7 +123,7 @@ export function CopyButton({ value, label = "Copy value" }: { value: string; lab
       type="button"
       onClick={handleCopy}
       aria-label={label}
-      className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-control border border-white/10 bg-white/5 px-2 py-1 text-[12px] text-ink-muted transition hover:border-accent/40 hover:text-accent"
+      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-white/10 bg-white/5 text-[12px] text-ink-muted transition hover:border-accent/40 hover:text-accent"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-semantic-positive" /> : <Copy className="h-3.5 w-3.5" />}
     </button>
@@ -119,17 +142,17 @@ export function PricePer100Display({
   hero?: boolean;
 }) {
   return (
-    <div className="glass-panel price-per-100-surface p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="section-label">{label}</span>
-        <span className="rounded-chip border border-accent-secondary/40 bg-accent-secondary/15 px-2.5 py-0.5 text-[11px] font-medium text-ink-primary">
+    <div className="glass-panel price-per-100-surface min-w-0 max-w-full overflow-hidden p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <span className="section-label min-w-0 break-words">{label}</span>
+        <span className="shrink-0 rounded-chip border border-accent-secondary/40 bg-accent-secondary/15 px-2.5 py-0.5 text-[11px] font-medium text-ink-primary">
           per 100
         </span>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-2 flex items-start justify-between gap-2 min-w-0">
         <div
-          className={`font-mono-num font-semibold text-ink-primary ${
-            hero ? "text-[32px] sm:text-[40px] leading-tight" : "text-[20px]"
+          className={`font-mono-num min-w-0 flex-1 font-semibold text-ink-primary [overflow-wrap:anywhere] ${
+            hero ? "text-[26px] sm:text-[34px] lg:text-[38px] leading-tight" : "text-[17px] sm:text-[20px] leading-snug"
           }`}
         >
           <RollingText value={value} />
@@ -137,7 +160,9 @@ export function PricePer100Display({
         <CopyButton value={exact ?? value} label={`Copy ${label}`} />
       </div>
       {exact && exact !== value && (
-        <div className="mt-1 font-mono-num text-[12px] text-ink-muted break-all">Exact: {exact}</div>
+        <div className="mt-1.5 font-mono-num min-w-0 max-w-full text-[11.5px] sm:text-[12px] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+          Exact: {exact}
+        </div>
       )}
     </div>
   );
@@ -155,21 +180,23 @@ export function CashAmountDisplay({
   exact?: string;
 }) {
   return (
-    <div className="glass-panel cash-amount-surface p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="section-label">{label}</span>
-        <span className="rounded-chip border border-accent/40 bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent">
+    <div className="glass-panel cash-amount-surface min-w-0 max-w-full overflow-hidden p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+        <span className="section-label min-w-0 break-words">{label}</span>
+        <span className="shrink-0 rounded-chip border border-accent/40 bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent">
           {currency}
         </span>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="font-mono-num text-[20px] font-semibold text-ink-primary break-all">
+      <div className="mt-2 flex items-start justify-between gap-2 min-w-0">
+        <div className="font-mono-num min-w-0 flex-1 text-[17px] sm:text-[20px] font-semibold leading-snug text-ink-primary [overflow-wrap:anywhere]">
           <RollingText value={value} />
         </div>
         <CopyButton value={exact ?? value} label={`Copy ${label}`} />
       </div>
       {exact && exact !== value && (
-        <div className="mt-1 font-mono-num text-[12px] text-ink-muted break-all">Exact: {exact}</div>
+        <div className="mt-1.5 font-mono-num min-w-0 max-w-full text-[11.5px] sm:text-[12px] leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+          Exact: {exact}
+        </div>
       )}
     </div>
   );

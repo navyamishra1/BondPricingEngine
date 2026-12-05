@@ -48,6 +48,24 @@ def round_decimal_fixed(value: Decimal, dp: int, mode: str) -> str:
     return format(rounded, "f")
 
 
+def format_compact_decimal(
+    value: Decimal,
+    *,
+    max_dp: int = 4,
+    min_dp: int = 2,
+    mode: str = "HALF_EVEN",
+) -> str:
+    """Format Decimal for compact UI display in prec=50 without dropping trailing zeros below min_dp."""
+    rounded_str = round_decimal_fixed(value, max_dp, mode)
+    if "." not in rounded_str or max_dp <= min_dp:
+        return rounded_str
+    int_part, frac_part = rounded_str.split(".", 1)
+    trimmed_frac = frac_part.rstrip("0")
+    if len(trimmed_frac) < min_dp:
+        trimmed_frac = frac_part[:min_dp]
+    return f"{int_part}.{trimmed_frac}" if trimmed_frac else int_part
+
+
 def scale_rate_to_fraction(raw: Decimal, unit: str) -> Decimal:
     """Convert FRACTION, PERCENT, or BPS Decimal string to annual fraction in Decimal50."""
     with localcontext() as ctx:

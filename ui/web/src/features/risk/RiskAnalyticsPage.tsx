@@ -169,53 +169,66 @@ export function RiskAnalyticsPage({ embedded = false }: { embedded?: boolean } =
       )}
 
       {/* Top 5 Risk Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 min-w-0">
         <MetricCard
           title="Yield to Maturity"
-          value={risk ? `${risk.ytm_percent}%` : "..."}
+          value={risk ? `${risk.display?.ytm_percent ?? risk.ytm_percent}%` : "..."}
+          exact={risk?.ytm_percent ? `${risk.ytm_percent}%` : undefined}
+          copyValue={risk?.ytm_percent}
           subtitle={
-            <span className="inline-flex items-center gap-1">
-              Exact fraction: {risk?.ytm_fraction ?? "—"}
+            <span className="flex flex-wrap items-center gap-1 min-w-0 max-w-full [overflow-wrap:anywhere]">
+              <span>Fraction: {risk?.ytm_fraction ?? "—"}</span>
               <InfoTip text="Internal rate of return equating discounted future cash flows to dirty price." />
             </span>
           }
         />
         <MetricCard
           title="Macaulay Duration"
-          value={risk?.macaulay_duration ?? "..."}
+          value={risk ? (risk.display?.macaulay_duration ?? risk.macaulay_duration) : "..."}
+          exact={risk?.macaulay_duration}
+          copyValue={risk?.macaulay_duration}
           subtitle={
-            <span className="inline-flex items-center gap-1">
-              Years weighted by PV
+            <span className="flex flex-wrap items-center gap-1 min-w-0 max-w-full">
+              <span>Years weighted by PV</span>
               <InfoTip text="Weighted average time (in years) until the bond's cash flows are received." />
             </span>
           }
         />
         <MetricCard
           title="Modified Duration"
-          value={risk?.modified_duration ?? "..."}
+          value={risk ? (risk.display?.modified_duration ?? risk.modified_duration) : "..."}
+          exact={risk?.modified_duration}
+          copyValue={risk?.modified_duration}
           subtitle={
-            <span className="inline-flex items-center gap-1">
-              % sensitivity per +1% yield
+            <span className="flex flex-wrap items-center gap-1 min-w-0 max-w-full">
+              <span>% sensitivity per +1% yield</span>
               <InfoTip text="First-order percentage price sensitivity to a parallel shift in yield." />
             </span>
           }
         />
         <MetricCard
           title="Convexity"
-          value={risk?.convexity ?? "..."}
+          value={risk ? (risk.display?.convexity ?? risk.convexity) : "..."}
+          exact={risk?.convexity}
+          copyValue={risk?.convexity}
           subtitle={
-            <span className="inline-flex items-center gap-1">
-              Second-order curvature
+            <span className="flex flex-wrap items-center gap-1 min-w-0 max-w-full">
+              <span>Second-order curvature</span>
               <InfoTip text="Measures the curvature of the price-yield curve; strictly positive for Tier 1 bullet/zero bonds." />
             </span>
           }
         />
         <MetricCard
           title="DV01 (per 100)"
-          value={risk?.dv01_per_100 ?? "..."}
+          value={risk ? (risk.display?.dv01_per_100 ?? risk.dv01_per_100) : "..."}
+          exact={risk?.dv01_per_100}
+          copyValue={risk?.dv01_per_100}
           subtitle={
-            <span className="inline-flex items-center gap-1">
-              Cash: {risk?.dv01_cash.amount ?? "—"} {risk?.dv01_cash.currency ?? ""}
+            <span className="flex flex-wrap items-center gap-1 min-w-0 max-w-full [overflow-wrap:anywhere]">
+              <span>
+                Cash: {risk?.display?.dv01_cash_amount ?? risk?.dv01_cash.amount ?? "—"}{" "}
+                {risk?.dv01_cash.currency ?? ""}
+              </span>
               <InfoTip text="Dollar value of 1 basis point: price change per 0.01% yield increase." />
             </span>
           }
@@ -395,36 +408,51 @@ export function RiskAnalyticsPage({ embedded = false }: { embedded?: boolean } =
                 </Slider.Root>
 
                 {activePoint && (
-                  <div className="grid gap-3 sm:grid-cols-4">
-                    <div className="glass-panel p-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 min-w-0">
+                    <div className="glass-panel min-w-0 max-w-full overflow-hidden p-3">
                       <div className="section-label">Scenario yield</div>
-                      <div className="font-mono-num mt-1 text-[16px] font-semibold">
-                        {activePoint.yield_percent}%
+                      <div className="font-mono-num mt-1 text-[16px] font-semibold [overflow-wrap:anywhere]">
+                        {activePoint.display_yield_percent ?? activePoint.yield_percent}%
                       </div>
+                      {activePoint.display_yield_percent &&
+                        activePoint.display_yield_percent !== activePoint.yield_percent && (
+                          <div className="mt-1 font-mono-num text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                            Exact: {activePoint.yield_percent}%
+                          </div>
+                        )}
                     </div>
-                    <div className="glass-panel price-per-100-surface p-3">
+                    <div className="glass-panel price-per-100-surface min-w-0 max-w-full overflow-hidden p-3">
                       <div className="section-label">Scenario clean price</div>
-                      <div className="font-mono-num mt-1 text-[16px] font-semibold">
-                        {activePoint.clean_price_per_100}
+                      <div className="font-mono-num mt-1 text-[16px] font-semibold [overflow-wrap:anywhere]">
+                        {activePoint.display_clean_price_per_100 ?? activePoint.clean_price_per_100}
+                      </div>
+                      <div className="mt-1 font-mono-num text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                        Exact: {activePoint.clean_price_per_100}
                       </div>
                     </div>
-                    <div className="glass-panel price-per-100-surface p-3">
+                    <div className="glass-panel price-per-100-surface min-w-0 max-w-full overflow-hidden p-3">
                       <div className="section-label">Scenario dirty price</div>
-                      <div className="font-mono-num mt-1 text-[16px] font-semibold">
-                        {activePoint.dirty_price_per_100}
+                      <div className="font-mono-num mt-1 text-[16px] font-semibold [overflow-wrap:anywhere]">
+                        {activePoint.display_dirty_price_per_100 ?? activePoint.dirty_price_per_100}
+                      </div>
+                      <div className="mt-1 font-mono-num text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                        Exact: {activePoint.dirty_price_per_100}
                       </div>
                     </div>
-                    <div className="glass-panel p-3">
+                    <div className="glass-panel min-w-0 max-w-full overflow-hidden p-3">
                       <div className="section-label">Clean delta vs base</div>
-                      <div className="font-mono-num mt-1 text-[16px] font-semibold">
-                        {activePoint.delta_clean_per_100}
+                      <div className="font-mono-num mt-1 text-[16px] font-semibold [overflow-wrap:anywhere]">
+                        {activePoint.display_delta_clean_per_100 ?? activePoint.delta_clean_per_100}
+                      </div>
+                      <div className="mt-1 font-mono-num text-[11px] text-ink-muted [overflow-wrap:anywhere]">
+                        Exact: {activePoint.delta_clean_per_100}
                       </div>
                     </div>
                   </div>
                 )}
 
-                <div className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2">
-                  <div>
+                <div className="grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-2 min-w-0">
+                  <div className="min-w-0">
                     <label htmlFor="sc-custom-y" className="block text-[12px] text-ink-muted">
                       Evaluate arbitrary yield via backend (%)
                     </label>
@@ -438,10 +466,14 @@ export function RiskAnalyticsPage({ embedded = false }: { embedded?: boolean } =
                     />
                   </div>
                   {customResult && (
-                    <div className="glass-panel price-per-100-surface p-3 text-[12px]">
-                      <div className="section-label">Direct backend repricing at {customResult.yield.percent}%</div>
-                      <div className="font-mono-num mt-1 text-ink-primary">
-                        Clean: {customResult.price_per_100.clean.exact} | Dirty: {customResult.price_per_100.dirty.exact}
+                    <div className="glass-panel price-per-100-surface min-w-0 max-w-full overflow-hidden p-3 text-[12px]">
+                      <div className="section-label">
+                        Direct backend repricing at{" "}
+                        {customResult.yield.display_percent ?? customResult.yield.percent}%
+                      </div>
+                      <div className="font-mono-num mt-1 text-ink-primary [overflow-wrap:anywhere]">
+                        Clean: {customResult.price_per_100.clean.exact} | Dirty:{" "}
+                        {customResult.price_per_100.dirty.exact}
                       </div>
                     </div>
                   )}
