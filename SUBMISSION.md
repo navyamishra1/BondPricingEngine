@@ -1,46 +1,70 @@
-**Submission Header:** Problem 1 – High-Precision Bond Pricing Engine  
-**Candidate Name:** [Full Name]  
-**Institution & Roll Identifier:** [College Name | Roll Number]  
-**GitHub Repository Link:** [Public GitHub Repository URL]  
-**Target Commit Hash:** [Exact 7-to-40 character SHA]  
+# Submission: Problem 1 – High-Precision Bond Pricing Engine
 
-### 1. Problem Definition
-Fixed-income infrastructure demands bit-deterministic valuation free of IEEE-754 `float64` rounding drift, strict day-count and calendar compliance, explicit domain boundaries, and statistically valid price-elasticity estimation. This Tier 1 implementation delivers exact 50-digit `Decimal` pricing for fixed-rate bullet and zero-coupon bonds with regular schedules, paired with an independent demand-elasticity package.
+**Candidate Name:** Navya Mishra  
+**Institution & Roll Identifier:** Vellore Institute of technology | 23BCE8044  
+**GitHub Repository:** https://github.com/navyamishra1/BondPricingEngine  
+**Target Commit Hash:** `9a273adb32f26e2d3611b4de185faeda62282eaf`  
+**Target Branch:** `ui`
 
-### 2. Solution Approach with Usecase
-A fixed-income analyst or pricing pipeline:
-1. Constructs a strict Pydantic v2 `BondSpec` rejecting binary floats and out-of-scope Tier 2 conventions (`UnsupportedConventionError`).
-2. Supplies either the `WEEKEND` calendar or a provenance-tagged sorted unique `HolidayCalendar`.
-3. Generates regular unadjusted accrual and adjusted payment cash flows (`generate_schedule`), preserving exact `CashAmount` vs `PricePer100` separation.
-4. Computes dirty/clean prices, accrued interest, durations, convexity, DV01, or solves YTM in 50-digit `Decimal` (`ExactDecimalPricer`, `price_batch_decimal`).
-5. Evaluates demand responsiveness independently via `elasticity_engine` (`compute_arc_elasticity`, `fit_log_log_ols`).
+## 1. Problem Definition
 
-**Decision Trade-off:** Replaced NumPy `float64` batch arrays with pure 50-digit `Decimal` arithmetic and strict Pydantic v2 validation, trading raw hardware throughput for bit-exact determinism and zero floating-point leakage.
+Fixed-income valuation requires deterministic pricing, accurate cash-flow schedules, correct day-count and business-day conventions, and reliable yield and risk calculations. This implementation provides 50-digit Decimal-precision pricing for Tier 1 fixed-rate bullet and zero-coupon bonds with regular schedules. It also provides a separate demand-elasticity analysis package. Unsupported instrument features are explicitly rejected rather than approximated.
 
-### 3. User Interface Design
-The `bond-engine` CLI renders Rich summary tables (or `--raw-json`) reporting environment specs, 30-repetition single-operation percentiles (`p50/p95/p99`), cold/cached schedule timings, worker determinism, and batch throughput; `python -m elasticity_engine` prints JSON arc and log-log OLS elasticity diagnostics.
+## 2. Solution Approach with Use Case
 
-### 4. System Architecture & Technical Approach
-- **Two Decoupled Packages:** `bond_engine` and `elasticity_engine` share zero imports, enforced by `import-linter` (3 contracts). Quarantined Tier 2 features raise `UnsupportedConventionError`.
-- **Day-Count & Calendars:** Implemented all 8 conventions (`30/360_US`, `30/360_BOND_BASIS`, `30E/360`, `30E/360_ISDA`, `ACT/360`, `ACT/365F`, `ACT/ACT_ISDA`, `ACT/ACT_ICMA`) in `localcontext(prec=50)`. Calendars support `UNADJUSTED`, `FOLLOWING`, `MODIFIED_FOLLOWING`, and `PRECEDING` with no invented holiday tables.
-- **Pricing & YTM Solver:** Uses exact `Decimal` period exponentiation and safeguarded Newton-Raphson with bisection fallback across `PERIODIC`, `CONTINUOUS`, and `SIMPLE` compounding.
-- **Elasticity Engine:** Computes unclassified midpoint arc elasticity and constant-elasticity log-log OLS $\ln(Q) = a + \varepsilon \ln(P)$ with `Decimal.ln()`, Lentz continued-fraction Student-$t_{0.975,df}$ critical values, and 95% CI classification (`ELASTIC` if `hi < -1` or `lo > 1`, `INELASTIC` if `lo > -1` and `hi < 1`, else `INCONCLUSIVE`).
+A pricing analyst submits a validated bond specification, settlement details, calendar input, and a market quote. The engine generates coupon and redemption cash flows, calculates accrued interest, and either prices the bond from yield or solves yield from clean or dirty price. It also computes risk measures and supports deterministic batch pricing.
 
-### 5. Invariants, Concurrency & Edge Conditions
-- **Verified Invariants:** Par-coupon identity, clean/dirty/accrued identity, face-value scaling invariance, strict price-yield monotonicity, positive convexity, YTM round-trip accuracy, negative/near-boundary yields (`-1.95` semi-annual), and exact `workers=1, 2, 4` determinism.
-- **Oracle & Static Verification:** Verified against `mpmath 1.4.1` (`mp.dps=100`, `< 1e-40` pricing/OLS parity, `< 1e-28` Student-$t$ CI), `QuantLib 1.44` (`< 1e-11` accrued parity across 6 conventions; `< 1e-10` clean/dirty/YTM parity on `ICMA`, `BondBasis`, `EurobondBasis`, and zero-coupon), `mypy --strict`, `ruff`, and an AST float-ban test.
+A separate elasticity package calculates midpoint arc elasticity and log-log OLS regression with confidence-interval-based classification. Inputs outside the supported domain are rejected with explicit errors.
 
-### 6. Empirical Benchmarks & Performance Metrics
-**Environment (`benchmarks/results.json`):** `Windows-11-10.0.26300-SP0`, `Intel64 Family 6 Model 154 Stepping 3` (`12` CPUs), `Python 3.12.10`, `Decimal(prec=50)`, `seed=42`, peak memory `73.47 MiB` (10k tier):
-- Single-bond pricing (30 reps): `p50=1.7308 ms`, `p95=2.9876 ms`, `p99=3.0114 ms`
-- Single-bond YTM solve (30 reps): `p50=9.8883 ms`, `p95=19.1407 ms`, `p99=19.9283 ms` (err `6.43e-30`)
-- Schedule cold vs cached (30 reps): `p50=0.2864 ms` vs `0.0017 ms`
-- `10,000` bonds (`1/2/4` workers, 3 reps): `16,154.20 / 8,753.62 / 5,286.07 ms` (`619 / 1,142 / 1,891 bonds/sec`)
-- `100,000` bonds (`1/2/4` workers, 1 rep): `159,169.65 / 79,547.20 / 46,334.85 ms` (`628 / 1,257 / 2,158 bonds/sec`)
+## 3. User Interface Design
 
-### 7. Trade-Off Analysis & Scalability Limits
-Strict Pydantic validation per cash flow and Windows `ProcessPoolExecutor` spawn overhead dominate small batches (`500` bonds). At 100,000+ bonds, multi-worker batching scales 3.44x at 4 workers (`2,158 bonds/sec`); further speedup requires persistent worker pools while retaining `Decimal(prec=50)` calculations.
+BondIQ is a responsive React and TypeScript dashboard served through a FastAPI adapter. It contains four main sections:
 
-### 8. AI Assistance Audit Log (Mandatory)
-- **Tools Utilized:** Antigravity coding assistant (Gemini 4 Hydrogen).
-- **Flawed Logic Diagnosed & Fixed:** `fit_log_log_ols` initially failed to reject constant prices `[100, 100, 100]` because `Decimal("100").ln()` left a 1-ulp (`~1e-98`) residual in `S_xx > 0`, and Pydantic v2 wrapped `UnsupportedConventionError` inside `ValidationError`. Added explicit equality/`S_xx <= Decimal("1e-42")` guards in `analyzer.py` and post-`super().__init__` domain validation in models.
+- **Overview:** Engine status, supported instruments, metrics and recent calculations.
+- **Bond Pricing:** Bond inputs, settlement conventions, clean/dirty price and yield calculations.
+- **Risk & Cash Flows:** Duration, convexity, DV01, scenario repricing, cash-flow schedules and exports.
+- **Analytics:** Elasticity analysis, CSV/JSON batch validation, portfolio pricing and exports.
+
+A deterministic, rule-based assistant explains financial metrics and validation errors. The command-line interface remains available for reproducible execution and benchmarking. Financial calculations remain backend-owned using Decimal arithmetic; compact display values never replace the full-precision values used for calculations or copying.
+
+## 4. System Architecture & Technical Approach
+
+The implementation uses Python 3.12, Pydantic v2 validation, and Decimal arithmetic with a 50-digit context and explicit rounding. The `bond_engine` and `elasticity_engine` packages are decoupled and checked using import-linter contracts.
+
+Eight day-count conventions are implemented: 30/360 US, 30/360 Bond Basis, 30E/360, 30E/360 ISDA, ACT/360, ACT/365F, ACT/ACT ISDA, and ACT/ACT ICMA. Supported business-day adjustments are Unadjusted, Following, Modified Following, and Preceding, using weekends or caller-supplied holidays with provenance. No implicit national holiday tables are assumed.
+
+The engine distinguishes `CashAmount` from `PricePer100` and supports clean/dirty pricing, YTM solving, duration, convexity and DV01. FastAPI provides the UI adapter, while Docker and pinned dependencies support reproducible execution.
+
+## 5. Invariants, Concurrency & Edge Conditions
+
+Tests cover clean/dirty/accrued identity, par-coupon identity, face-value scaling, price-yield monotonicity, positive convexity, YTM round-trip accuracy, negative and near-boundary yields, and deterministic results with 1, 2 and 4 workers.
+
+Binary floating-point inputs are rejected at financial boundaries. Unsupported features—including floaters, callable/putable, inflation-linked, convertible, step-up, perpetual, defaulted and ex-coupon bonds—are explicitly rejected. Calendar inputs must be supplied explicitly.
+
+Oracle checks use mpmath 1.4.1 at 100 decimal digits and QuantLib 1.44 with documented tolerances. Static verification includes strict mypy, Ruff, import-linter and an AST-based floating-point ban test.
+
+## 6. Empirical Benchmarks & Performance Metrics
+
+Benchmarks were run on Windows 11, Python 3.12.10, a 12-CPU Intel system, Decimal precision 50 and seed 42.
+
+Across 30 repetitions, single-bond pricing recorded p50/p95/p99 of 1.7308/2.9876/3.0114 ms. YTM solving recorded 9.8883/19.1407/19.9283 ms, with reported error of 6.43e-30. Schedule generation measured 0.2864 ms cold and 0.0017 ms cached.
+
+For 10,000 bonds (three repetitions), 1/2/4 workers took 16,154.20/8,753.62/5,286.07 ms, achieving 619/1,142/1,891 bonds per second.
+
+For 100,000 bonds, the corresponding measurements were 159,169.65/79,547.20/46,334.85 ms, achieving 628/1,257/2,158 bonds per second. These are preliminary single-run measurements, not statistically robust estimates.
+
+## 7. Trade-Off Analysis & Scalability Limits
+
+Decimal precision and strict validation reduce floating-point drift and improve reproducibility, but require more CPU time than binary floating-point arithmetic. Process-pool startup and serialization overhead can dominate small batches, particularly around 500 bonds.
+
+The repeated 10,000-bond benchmarks show improved throughput with additional workers. The 100,000-bond single-run results are indicative only. Larger workloads may benefit from persistent worker pools, profiling and optimized serialization while retaining Decimal guarantees.
+
+## 8. AI Assistance Audit Log (Mandatory)
+
+Antigravity's coding assistant (Gemini 4 Hydrogen) was used during development.
+
+One AI-assisted elasticity implementation did not reliably reject constant-price observations such as `[100, 100, 100]`. Decimal logarithm rounding left a tiny non-zero variance that passed the initial `S_xx > 0` check. An adversarial test exposed the issue.
+
+The implementation was corrected using an explicit near-zero variance guard (`S_xx <= Decimal("1e-42")`) and domain validation after Pydantic initialization. Regression tests were added and executed with the full test suite.
+
+AI-generated changes were treated as proposals and independently verified through invariants, oracle comparisons, static checks and automated tests.
