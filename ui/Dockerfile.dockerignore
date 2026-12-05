@@ -1,0 +1,16 @@
+.venv/
+.git/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+benchmarks/
+ui/web/node_modules/
+ui/web/dist/
+ui/web/playwright-report/
+ui/web/test-results/
+ui/docs/
+node_modules/

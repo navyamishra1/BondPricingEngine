@@ -11,3 +11,7 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+ui/web/node_modules/
+ui/web/dist/
+ui/web/playwright-report/
+ui/web/test-results/
