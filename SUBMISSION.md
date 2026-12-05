@@ -47,7 +47,7 @@ Oracle checks use mpmath 1.4.1 at 100 decimal digits and QuantLib 1.44 with docu
 
 Benchmarks were run on Windows 11, Python 3.12.10, a 12-CPU Intel system, Decimal precision 50 and seed 42.
 
-Across 30 repetitions, single-bond pricing recorded p50/p95/p99 of 1.7308/2.9876/3.0114 ms. YTM solving recorded 9.8883/19.1407/19.9283 ms, with reported error of 6.43e-30. Schedule generation measured 0.2864 ms cold and 0.0017 ms cached.
+Across 30 repetitions, single-bond pricing recorded p50/p95/p99 of 1.7308/2.9876/3.0114 ms. YTM solving recorded 9.8883/19.1407/19.9283 ms, with sample YTM round-trip error of 6.43e-30. Schedule generation measured 0.2864 ms cold and 0.0017 ms cached.
 
 For 10,000 bonds (three repetitions), 1/2/4 workers took 16,154.20/8,753.62/5,286.07 ms, achieving 619/1,142/1,891 bonds per second.
 
