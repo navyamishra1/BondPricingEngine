@@ -1,0 +1,154 @@
+{
+  "environment": {
+    "python_version": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 12,
+    "decimal_precision_digits": 50,
+    "git_commit_sha": "uncommitted",
+    "dependencies": {
+      "pydantic": "2.14.4",
+      "rich": "15.0.0",
+      "mpmath": "1.4.1",
+      "QuantLib": "1.44",
+      "import-linter": "2.17",
+      "mypy": "2.4.1",
+      "ruff": "0.17.6",
+      "pytest": "8.3.4"
+    }
+  },
+  "workload": {
+    "seed": 42,
+    "valuation_date": "2025-12-22",
+    "bond_types": [
+      "FIXED_BULLET",
+      "ZERO_COUPON"
+    ],
+    "single_op_repetitions": 30,
+    "quick_batch_n_bonds": 500,
+    "quick_batch_repetitions": 3,
+    "full_suite": true
+  },
+  "results": {
+    "sample_isin": "T1FIXD000000",
+    "sample_clean_per_100": "113.315388",
+    "sample_ytm_roundtrip_err": "6.43e-30",
+    "single_bond_pricing": {
+      "p50_ms": "1.7308",
+      "p95_ms": "2.9876",
+      "p99_ms": "3.0114"
+    },
+    "single_bond_ytm_solve": {
+      "p50_ms": "9.8883",
+      "p95_ms": "19.1407",
+      "p99_ms": "19.9283"
+    },
+    "schedule_cold": {
+      "p50_ms": "0.2864",
+      "p95_ms": "0.5196",
+      "p99_ms": "0.5661"
+    },
+    "schedule_cached": {
+      "p50_ms": "0.0017",
+      "p95_ms": "0.0034",
+      "p99_ms": "0.0085"
+    },
+    "workers": {
+      "1": {
+        "p50_ms": "819.4870",
+        "p95_ms": "819.4870",
+        "p99_ms": "819.4870",
+        "repetitions": 3,
+        "bonds_per_sec_p50": 610
+      },
+      "2": {
+        "p50_ms": "879.9149",
+        "p95_ms": "879.9149",
+        "p99_ms": "879.9149",
+        "repetitions": 3,
+        "bonds_per_sec_p50": 568
+      },
+      "4": {
+        "p50_ms": "764.1517",
+        "p95_ms": "764.1517",
+        "p99_ms": "764.1517",
+        "repetitions": 3,
+        "bonds_per_sec_p50": 654
+      }
+    },
+    "batch_tiers": {
+      "500": {
+        "1": {
+          "p50_ms": "819.4870",
+          "p95_ms": "819.4870",
+          "p99_ms": "819.4870",
+          "repetitions": 3,
+          "bonds_per_sec_p50": 610
+        },
+        "2": {
+          "p50_ms": "879.9149",
+          "p95_ms": "879.9149",
+          "p99_ms": "879.9149",
+          "repetitions": 3,
+          "bonds_per_sec_p50": 568
+        },
+        "4": {
+          "p50_ms": "764.1517",
+          "p95_ms": "764.1517",
+          "p99_ms": "764.1517",
+          "repetitions": 3,
+          "bonds_per_sec_p50": 654
+        }
+      },
+      "10000": {
+        "1": {
+          "p50_ms": "16154.2020",
+          "p95_ms": "16154.2020",
+          "p99_ms": "16154.2020",
+          "repetitions": 3,
+          "bonds_per_sec_p50": 619
+        },
+        "2": {
+          "p50_ms": "8753.6195",
+          "p95_ms": "8753.6195",
+          "p99_ms": "8753.6195",
+          "repetitions": 3,
+          "bonds_per_sec_p50": 1142
+        },
+        "4": {
+          "p50_ms": "5286.0693",
+          "p95_ms": "5286.0693",
+          "p99_ms": "5286.0693",
+          "repetitions": 3,
+          "bonds_per_sec_p50": 1891
+        }
+      },
+      "100000": {
+        "1": {
+          "p50_ms": "159169.6495",
+          "p95_ms": "159169.6495",
+          "p99_ms": "159169.6495",
+          "repetitions": 1,
+          "bonds_per_sec_p50": 628
+        },
+        "2": {
+          "p50_ms": "79547.1974",
+          "p95_ms": "79547.1974",
+          "p99_ms": "79547.1974",
+          "repetitions": 1,
+          "bonds_per_sec_p50": 1257
+        },
+        "4": {
+          "p50_ms": "46334.8500",
+          "p95_ms": "46334.8500",
+          "p99_ms": "46334.8500",
+          "repetitions": 1,
+          "bonds_per_sec_p50": 2158
+        }
+      }
+    },
+    "worker_determinism_verified": true,
+    "peak_memory_bytes": 77035736,
+    "peak_memory_mib": "73.47"
+  }
+}

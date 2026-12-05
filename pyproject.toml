@@ -1,0 +1,95 @@
+[project]
+name = "yubi-bond-pricing-engine"
+version = "1.0.0"
+description = "Tier 1 deterministic 50-digit Decimal bond pricing engine and independent log-log OLS elasticity package."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic==2.14.4",
+    "rich==15.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==8.3.4",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.122.3",
+    "mpmath==1.4.1",
+    "QuantLib==1.44",
+    "import-linter==2.17",
+    "mypy==2.4.1",
+    "ruff==0.17.6",
+]
+
+[project.scripts]
+bond-engine = "bond_engine.cli:main"
+
+[build-system]
+requires = ["hatchling==1.26.3"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bond_engine", "src/elasticity_engine"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra -q"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["QuantLib.*", "importlinter.*", "mpmath.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.importlinter]
+root_packages = [
+    "bond_engine",
+    "elasticity_engine",
+]
+
+[[tool.importlinter.contracts]]
+name = "Elasticity engine must not import bond valuation engine"
+type = "forbidden"
+source_modules = [
+    "elasticity_engine",
+]
+forbidden_modules = [
+    "bond_engine",
+]
+
+[[tool.importlinter.contracts]]
+name = "Bond engine must not import elasticity engine or experimental modules"
+type = "forbidden"
+source_modules = [
+    "bond_engine",
+]
+forbidden_modules = [
+    "elasticity_engine",
+    "bond_engine.experimental",
+]
+
+[[tool.importlinter.contracts]]
+name = "Bond engine strict internal layering"
+type = "layers"
+layers = [
+    "bond_engine.cli",
+    "bond_engine.benchmark",
+    "bond_engine.batch",
+    "bond_engine.pricer",
+    "bond_engine.schedule",
+    "bond_engine.day_count",
+    "bond_engine.calendars",
+    "bond_engine.types",
+]
