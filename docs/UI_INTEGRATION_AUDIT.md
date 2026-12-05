@@ -1,0 +1,27 @@
+# BondIQ Backend Integration Audit
+
+Strict mapping between every planned BondIQ frontend feature and the verified Python backend (`src/bond_engine` and `src/elasticity_engine`) at baseline `3f6a19c462a725b94d9d6d76ebd95956bd47432d`.
+
+## 1. Feature Mapping Table
+
+| Planned UI Feature | Actual Backend Target | Input Fields & Types | Output Fields & Types | Raised Errors | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Engine Metadata (`/api/v1/meta`) | `bond_engine.__version__`, `types.*`, `calendars.WEEKEND_CALENDAR` | None | `Tier1BondType`, `DayCountConvention` (8), `BusinessDayConvention` (4), `Frequency` (5), `Compounding` (3), `PRECISION_DIGITS` (50) | None | **SUPPORTED** |
+| Engine Verification (`/api/v1/verify`) | CLI commands `uv run --frozen lint-imports` + `pytest -q` | None | Pass/fail, test count, timestamp, Git SHA | Subprocess non-zero exit | **SUPPORTED** |
+| Session Average Time | Adapter Decimal50 reducer (`POST /api/v1/metrics/average`) | `durations_ms: list[StrictDecimal]` | `average_ms: StrictDecimal`, `count: int` | `ValidationError` | **SUPPORTED** *(adapter Decimal50)* |
+| Bond Pricing & Yield Solving (`/api/v1/price`) | `ExactDecimalPricer.price_from_yield`, `ExactDecimalPricer.yield_from_price` | `spec: BondSpec`, `settlement_date: date`, `ytm: StrictDecimal` or `price_per_100: PricePer100`, `compounding: Compounding`, `compounding_freq: int\|None`, `custom_calendar: HolidayCalendar\|None` | `PricingResult`: `dirty_price_per_100`, `clean_price_per_100`, `accrued_per_100` (`PricePer100`), `dirty_cash`, `clean_cash`, `accrued_cash` (`CashAmount`), `ytm`, `macaulay_duration`, `modified_duration`, `dv01_per_100`, `dv01_cash`, `convexity` | `UnsupportedConventionError`, `TermSheetValidationError`, `CalendarValidationError`, `PricingConvergenceError`, `ValidationError` | **SUPPORTED** |
+| T+n Settlement, Quote Unit Scaling & Settlement Rounding | Adapter helper using `HolidayCalendar.is_business_day`, `Decimal(prec=50)` scaling, `Decimal.quantize` | `t_plus: 0..5`, `unit: FRACTION\|PERCENT\|BPS`, `trade_nominal: StrictDecimal`, `rounding_mode`, `rounding_dp` | Adjusted `settlement_date`, exact & rounded `PricePer100` / `CashAmount`, `settlement_consideration` | `CalendarValidationError`, `TermSheetValidationError` | **PARTIAL** *(adapter Decimal50 wrapper)* |
+| Payment-Date Adjustment & Coupon Dates | `generate_schedule(spec, custom_calendar)` | `spec: BondSpec`, `custom_calendar: HolidayCalendar\|None` | `CashFlow.accrual_start`, `accrual_end`, `payment_date` | `UnsupportedConventionError`, `CalendarValidationError` | **SUPPORTED** |
+| Yield & Risk Metrics (`/api/v1/risk`) | `ExactDecimalPricer.price_from_yield` | Same as `/price` | `ytm`, `macaulay_duration`, `modified_duration`, `convexity`, `dv01_per_100`, `dv01_cash` | Same as `/price` | **SUPPORTED** |
+| Risk Contribution / Per-CF PV | *(Not present in `PricingResult` or `CashFlow`)* | — | — | — | **UNSUPPORTED** *(hidden in UI)* |
+| Price-vs-Yield Scenario (`/api/v1/scenario/price-yield`) | `ExactDecimalPricer.price_from_yield` looped over `Decimal50` grid | `spec: BondSpec`, `settlement_date`, `yields: list[StrictDecimal]` (<=201) or `start/end/steps` | List of `{yield, clean_price_per_100, dirty_price_per_100, delta_clean_per_100, delta_dirty_per_100}` | Same as `/price` | **SUPPORTED** |
+| Cash-Flow Schedule (`/api/v1/cashflows`) | `generate_schedule(spec, custom_calendar)` | `spec: BondSpec`, `settlement_date`, `custom_calendar` | Ordered `CashFlow` records (`accrual_start`, `accrual_end`, `payment_date`, `coupon_cash`, `principal_cash`, `total_cash`, backend `paid/upcoming/final` status, remaining `Decimal50` total) | `UnsupportedConventionError`, `CalendarValidationError` | **SUPPORTED** |
+| Per-Cash-Flow Present Value | *(Not present on `CashFlow`)* | — | — | — | **UNSUPPORTED** *(hidden in UI)* |
+| Elasticity Analysis (`/api/v1/elasticity`) | `compute_arc_elasticity`, `fit_log_log_ols` | `observations: Sequence[PriceQuantityPoint]` | `ArcElasticityResult` (unclassified); `LogLogOLSResult` (`elasticity`, `intercept`, `standard_error`, `r_squared`, `sample_size`, `degrees_of_freedom`, `t_critical_95`, `ci_lower`, `ci_upper`, `classification`) | `ElasticityValidationError`, `ValidationError` | **SUPPORTED** |
+| Elasticity Fitted Line & Confidence Band | *(Pointwise `y_hat` and regression CI band not returned by `LogLogOLSResult`)* | — | — | — | **UNSUPPORTED** *(scatterplot points only + notice)* |
+| Positive Elasticity Anomaly Banner | Adapter check `ols.elasticity > Decimal(0)` | `ols.elasticity` | `positive_elasticity_anomalous: bool` | None | **PARTIAL** *(derived from `ols.elasticity > 0`)* |
+| Batch Validation & Pricing (`/api/v1/batch*`) | `BondSpec(...)`, `price_batch_decimal(specs, settle, yields, workers)` | `specs`, `settlement_date`, `yields`, `workers` (`1\|2\|4`) | Per-row `PricingResult` or structured error (`row`, `code`, `message`, `fields`) | `UnsupportedConventionError`, `TermSheetValidationError`, `PricingConvergenceError`, `ValidationError` | **SUPPORTED** |
+| Batch Progress Callbacks & Cancellation | *(Not supported by `price_batch_decimal`)* | — | — | — | **UNSUPPORTED** *(indeterminate progress; Cancel omitted)* |
+
+## 2. Architectural Decision
+No additive backend modifications are required. All **UNSUPPORTED** items above are cleanly hidden or explained in the UI per specification, leaving `src/bond_engine` and `src/elasticity_engine` 100% untouched.
