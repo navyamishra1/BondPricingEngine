@@ -9,6 +9,14 @@ dependencies = [
     "rich==15.0.0",
 ]
 
+[project.optional-dependencies]
+ui = [
+    "fastapi==0.165.2",
+    "uvicorn==0.55.0",
+    "python-multipart==0.0.34",
+    "httpx==0.29.0",
+]
+
 [dependency-groups]
 dev = [
     "pytest==8.3.4",

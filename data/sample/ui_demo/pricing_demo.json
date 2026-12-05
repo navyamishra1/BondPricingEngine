@@ -1,0 +1,29 @@
+{
+  "label": "Synthetic demonstration data",
+  "seed": 42,
+  "term_sheet": {
+    "isin": "SYNTH_IN002035",
+    "bond_type": "FIXED_BULLET",
+    "currency": "INR",
+    "face_value": "100000",
+    "coupon_rate": "7.25",
+    "coupon_rate_unit": "PERCENT",
+    "frequency": 2,
+    "day_count": "ACT/ACT_ICMA",
+    "issue_date": "2025-01-15",
+    "maturity_date": "2035-01-15",
+    "end_of_month": true
+  },
+  "settlement": {
+    "mode": "EXPLICIT",
+    "settlement_date": "2025-04-15",
+    "business_day_convention": "MODIFIED_FOLLOWING",
+    "calendar_mode": "WEEKEND"
+  },
+  "quote": {
+    "quote_type": "YIELD",
+    "value": "6.80",
+    "yield_unit": "PERCENT",
+    "compounding": "PERIODIC"
+  }
+}
